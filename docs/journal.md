@@ -22,3 +22,8 @@ listed what we still do not know
 ## nov 29
 wrote the plan
 next is the object store
+
+## nov 29 night
+built the object store
+the hash is sha1 of the header plus the content and the empty file hash is the same in every repo on earth
+real git reads our objects
