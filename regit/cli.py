@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import objects, repo as repomod
+from . import objects, repo as repomod, trees
 from .repo import RegitError
 
 
@@ -56,7 +56,34 @@ def cmd_cat_file(argv):
 
 
 def pretty(kind, data):
+    if kind == "tree":
+        return trees.pretty_tree(data)
     return data
+
+
+def cmd_write_tree_dir(argv):
+    """store a whole folder as trees and blobs. the first version of write-tree"""
+    p = argparse.ArgumentParser(prog="regit write-tree-dir")
+    p.add_argument("folder", nargs="?", default=".")
+    a = p.parse_args(argv)
+    sha = trees.write_tree_from_dir(repomod.find(a.folder), a.folder)
+    if not sha:
+        raise RegitError("folder is empty")
+    out(sha + "\n")
+
+
+def cmd_ls_tree(argv):
+    p = argparse.ArgumentParser(prog="regit ls-tree")
+    p.add_argument("tree")
+    p.add_argument("-r", action="store_true", help="go into folders")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    sha = objects.expand_prefix(r, a.tree)
+    if a.r:
+        for path, (mode, h) in sorted(trees.flatten(r, sha).items()):
+            out("%06o blob %s\t%s\n" % (mode, h, path))
+    else:
+        out(trees.pretty_tree(objects.read_object(r, sha)[1]))
 
 
 def main(argv=None):
