@@ -27,3 +27,8 @@ next is the object store
 built the object store
 the hash is sha1 of the header plus the content and the empty file hash is the same in every repo on earth
 real git reads our objects
+
+## nov 30
+trees
+a folder sorts as if it ended with a slash and we only got that right because our test had util.py next to util
+write tree from a folder matches git
