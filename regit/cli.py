@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import objects, repo as repomod, trees
+from . import commits, config, objects, refs, repo as repomod, revs, trees
 from .repo import RegitError
 
 
@@ -84,6 +84,33 @@ def cmd_ls_tree(argv):
             out("%06o blob %s\t%s\n" % (mode, h, path))
     else:
         out(trees.pretty_tree(objects.read_object(r, sha)[1]))
+
+
+def cmd_config(argv):
+    p = argparse.ArgumentParser(prog="regit config")
+    p.add_argument("key")
+    p.add_argument("value", nargs="?")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    if a.value is None:
+        v = config.get(r, a.key)
+        if v is None:
+            return 1
+        out(v + "\n")
+    else:
+        config.set_value(r, a.key, a.value)
+
+
+def cmd_commit_tree(argv):
+    p = argparse.ArgumentParser(prog="regit commit-tree")
+    p.add_argument("tree")
+    p.add_argument("-p", action="append", default=[], help="parent commit")
+    p.add_argument("-m", required=True, help="message")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    tree = objects.expand_prefix(r, a.tree)
+    parents = [revs.rev_parse(r, x) for x in a.p]
+    out(commits.commit_tree(r, tree, parents, a.m) + "\n")
 
 
 def main(argv=None):
