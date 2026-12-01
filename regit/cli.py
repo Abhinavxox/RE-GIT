@@ -113,6 +113,75 @@ def cmd_commit_tree(argv):
     out(commits.commit_tree(r, tree, parents, a.m) + "\n")
 
 
+def cmd_rev_parse(argv):
+    p = argparse.ArgumentParser(prog="regit rev-parse")
+    p.add_argument("spec", nargs="+")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    for spec in a.spec:
+        out(revs.rev_parse(r, spec) + "\n")
+
+
+def cmd_update_ref(argv):
+    p = argparse.ArgumentParser(prog="regit update-ref")
+    p.add_argument("ref")
+    p.add_argument("value", nargs="?")
+    p.add_argument("-d", action="store_true", help="delete")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    if a.d:
+        refs.delete_ref(r, a.ref)
+    else:
+        refs.update_ref(r, a.ref, revs.rev_parse(r, a.value))
+
+
+def cmd_symbolic_ref(argv):
+    p = argparse.ArgumentParser(prog="regit symbolic-ref")
+    p.add_argument("name")
+    p.add_argument("target", nargs="?")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    if a.target:
+        if a.name != "HEAD" or not a.target.startswith("refs/heads/"):
+            raise RegitError("only  HEAD refs/heads/<name>  is supported")
+        refs.set_head_branch(r, a.target[len("refs/heads/"):])
+    else:
+        kind, value = refs.head_state(r)
+        if kind != "branch":
+            raise RegitError("HEAD is not a symbolic ref")
+        out(value + "\n")
+
+
+def cmd_show_ref(argv):
+    r = repomod.find()
+    for name, sha in refs.list_refs(r).items():
+        out("%s %s\n" % (sha, name))
+
+
+def cmd_branch(argv):
+    p = argparse.ArgumentParser(prog="regit branch")
+    p.add_argument("name", nargs="?")
+    p.add_argument("start", nargs="?", default="HEAD")
+    p.add_argument("-d", action="store_true", help="delete")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    cur = refs.current_branch(r)
+    if not a.name:
+        for name in refs.list_refs(r, "refs/heads/"):
+            short = name[len("refs/heads/"):]
+            out("%s %s\n" % ("*" if short == cur else " ", short))
+        return
+    ref = "refs/heads/" + a.name
+    if a.d:
+        if a.name == cur:
+            raise RegitError("cannot delete the branch you are on")
+        refs.delete_ref(r, ref)
+        return
+    if refs.resolve(r, ref):
+        raise RegitError("branch %s already exists" % a.name)
+    refs.update_ref(r, ref, revs.rev_parse(r, a.start))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
