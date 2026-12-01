@@ -32,3 +32,9 @@ real git reads our objects
 trees
 a folder sorts as if it ended with a slash and we only got that right because our test had util.py next to util
 write tree from a folder matches git
+
+## dec 1
+commits and refs
+a commit is a snapshot and its parents so the history is a dag
+a branch is one small file
+asked what happens if two people write at once and the answer is the atomic rename
