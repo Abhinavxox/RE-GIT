@@ -2,7 +2,7 @@
 import argparse
 import sys
 
-from . import commits, config, objects, refs, repo as repomod, revs, trees
+from . import commits, config, index, objects, refs, repo as repomod, revs, trees
 from .repo import RegitError
 
 
@@ -180,6 +180,33 @@ def cmd_branch(argv):
     if refs.resolve(r, ref):
         raise RegitError("branch %s already exists" % a.name)
     refs.update_ref(r, ref, revs.rev_parse(r, a.start))
+
+
+def cmd_add(argv):
+    p = argparse.ArgumentParser(prog="regit add")
+    p.add_argument("paths", nargs="+")
+    a = p.parse_args(argv)
+    index.add(worktree_repo(), a.paths)
+
+
+def worktree_repo():
+    r = repomod.find()
+    if r.worktree is None:
+        raise RegitError("this needs a work tree")
+    return r
+
+
+def cmd_ls_files(argv):
+    p = argparse.ArgumentParser(prog="regit ls-files")
+    p.add_argument("-s", action="store_true", help="show mode hash and stage")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    for (path, stage), e in sorted(index.read(r).items()):
+        out(("%06o %s %d\t%s\n" % (e.mode, e.sha, stage, path)) if a.s else path + "\n")
+
+
+def cmd_write_tree(argv):
+    out(index.write_tree(repomod.find()) + "\n")
 
 
 def main(argv=None):
