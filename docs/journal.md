@@ -38,3 +38,9 @@ commits and refs
 a commit is a snapshot and its parents so the history is a dag
 a branch is one small file
 asked what happens if two people write at once and the answer is the atomic rename
+
+## dec 2
+the index
+62 bytes fixed and then the name and then padding to 8
+the times in it are a cache that makes status fast
+git stores a whole snapshot in it and not changes
