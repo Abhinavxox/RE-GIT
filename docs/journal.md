@@ -44,3 +44,9 @@ the index
 62 bytes fixed and then the name and then padding to 8
 the times in it are a cache that makes status fast
 git stores a whole snapshot in it and not changes
+
+## dec 3
+commit log status diff
+a diff is never stored and git finds it when asked
+we used the textbook lcs and real git uses myers
+the hunk title line was the one thing our test caught
