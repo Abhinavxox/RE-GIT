@@ -1,8 +1,9 @@
 """the command line. each command is a function called cmd_<name>"""
 import argparse
+import os
 import sys
 
-from . import commits, config, index, objects, refs, repo as repomod, revs, trees
+from . import commits, config, diff, history, index, objects, refs, repo as repomod, revs, status, trees
 from .repo import RegitError
 
 
@@ -207,6 +208,123 @@ def cmd_ls_files(argv):
 
 def cmd_write_tree(argv):
     out(index.write_tree(repomod.find()) + "\n")
+
+
+def do_commit(r, message):
+    """the whole of commit. index to tree then a commit object then move the branch"""
+    tree = index.write_tree(r)
+    head = refs.head_commit(r)
+    parents = [head] if head else []
+    merge_head = r.path("MERGE_HEAD")
+    if os.path.exists(merge_head):
+        parents.append(open(merge_head).read().strip())
+    elif head and commits.read_commit(r, head)["tree"] == tree:
+        raise RegitError("nothing to commit")
+    sha = commits.commit_tree(r, tree, parents, message)
+    refs.update_ref(r, "HEAD", sha)
+    for f in ("MERGE_HEAD", "MERGE_MSG"):
+        if os.path.exists(r.path(f)):
+            os.remove(r.path(f))
+    return sha, head is None
+
+
+def cmd_commit(argv):
+    p = argparse.ArgumentParser(prog="regit commit")
+    p.add_argument("-m", help="message")
+    a = p.parse_args(argv)
+    r = worktree_repo()
+    message = a.m
+    if message is None and os.path.exists(r.path("MERGE_MSG")):
+        message = open(r.path("MERGE_MSG")).read()
+    if message is None:
+        raise RegitError("give a message with -m")
+    sha, root = do_commit(r, message)
+    branch = refs.current_branch(r) or "detached HEAD"
+    out("[%s%s %s] %s\n" % (branch, " (root-commit)" if root else "", sha[:7], message.strip().split("\n")[0]))
+
+
+def cmd_log(argv):
+    p = argparse.ArgumentParser(prog="regit log")
+    p.add_argument("rev", nargs="?", default="HEAD")
+    p.add_argument("--oneline", action="store_true")
+    p.add_argument("-n", type=int, default=0)
+    a = p.parse_args(argv)
+    r = repomod.find()
+    shown = 0
+    for sha, info in history.walk(r, [revs.rev_parse(r, a.rev)]):
+        if a.oneline:
+            out("%s %s\n" % (sha[:7], info["message"].split("\n")[0]))
+        else:
+            out(("\n" if shown else "") + history.format_log_entry(sha, info))
+        shown += 1
+        if a.n and shown >= a.n:
+            break
+
+
+def cmd_status(argv):
+    p = argparse.ArgumentParser(prog="regit status")
+    p.add_argument("-s", "--short", action="store_true")
+    a = p.parse_args(argv)
+    r = worktree_repo()
+    st = status.compute(r)
+    if a.short:
+        for line in status.short_lines(r, st):
+            out(line + "\n")
+        return
+    branch = refs.current_branch(r)
+    out("on branch %s\n" % branch if branch else "HEAD detached at %s\n" % (refs.head_commit(r) or "")[:7])
+    names = {"A": "new file", "M": "modified", "D": "deleted"}
+    if st["unmerged"]:
+        out("\nunmerged paths (fix then add)\n")
+        for p_ in st["unmerged"]:
+            out("\tboth modified:   %s\n" % p_)
+    if st["staged"]:
+        out("\nchanges to be committed\n")
+        for p_, c in st["staged"].items():
+            out("\t%s:   %s\n" % (names[c], p_))
+    if st["unstaged"]:
+        out("\nchanges not staged for commit\n")
+        for p_, c in st["unstaged"].items():
+            out("\t%s:   %s\n" % (names[c], p_))
+    if st["untracked"]:
+        out("\nuntracked files\n")
+        for p_ in status.collapse_untracked(r, st["untracked"], set(st["index"]) | set(st["unmerged"])):
+            out("\t%s\n" % p_)
+    if not (st["staged"] or st["unstaged"] or st["untracked"] or st["unmerged"]):
+        out("\nnothing to commit. work folder is clean\n")
+
+
+def cmd_diff(argv):
+    p = argparse.ArgumentParser(prog="regit diff")
+    p.add_argument("--cached", action="store_true", help="index against the last commit")
+    p.add_argument("revs", nargs="*")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    if len(a.revs) == 2:
+        old = trees.flatten(r, commits.read_commit(r, revs.rev_parse(r, a.revs[0]))["tree"])
+        new = trees.flatten(r, commits.read_commit(r, revs.rev_parse(r, a.revs[1]))["tree"])
+        out(diff.diff_maps(r, old, new))
+        return
+    st = status.compute(r)
+    if a.cached:
+        out(diff.diff_maps(r, st["head"], st["index"]))
+    else:
+        # work folder against index. only files the index knows about
+        work = {k: v for k, v in st["work"].items() if k in st["index"]}
+        out(diff.diff_maps(r, st["index"], work, st["data"]))
+
+
+def cmd_show(argv):
+    p = argparse.ArgumentParser(prog="regit show")
+    p.add_argument("rev", nargs="?", default="HEAD")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    sha = revs.rev_parse(r, a.rev)
+    info = commits.read_commit(r, sha)
+    out(history.format_log_entry(sha, info) + "\n")
+    new = trees.flatten(r, info["tree"])
+    old = trees.flatten(r, commits.read_commit(r, info["parents"][0])["tree"]) if info["parents"] else {}
+    out(diff.diff_maps(r, old, new))
 
 
 def main(argv=None):
