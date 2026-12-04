@@ -50,3 +50,10 @@ commit log status diff
 a diff is never stored and git finds it when asked
 we used the textbook lcs and real git uses myers
 the hunk title line was the one thing our test caught
+
+## dec 4
+checkout and merge and then packs and sharing
+the merge commit hash matched real git which felt good
+read how modern git handles conflicts and wrote it down with sources
+fetch and push is only comparing hashes and sending one pack
+the decentralized part is small once the objects exist
