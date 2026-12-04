@@ -1,7 +1,7 @@
 """the commands that change the work folder. commit checkout reset merge"""
 import os
 
-from . import commits, history, index, merge as mergemod, objects, refs, revs, status, trees
+from . import commits, config, history, index, merge as mergemod, objects, refs, revs, status, trees
 from .repo import RegitError
 
 
@@ -124,7 +124,7 @@ def merge_base(r, a, b):
     return None
 
 
-def merge(r, name):
+def merge(r, name, message=None):
     their = revs.rev_parse(r, name)
     ours = refs.head_commit(r)
     if ours is None:
@@ -147,6 +147,7 @@ def merge(r, name):
     fb, fo, ft = files(base), files(ours), files(their)
     is_branch = refs.resolve(r, "refs/heads/" + name) is not None
     label = "HEAD"
+    style = config.get(r, "merge.conflictstyle", "merge")   # merge or diff3 like real git
     entries = index.read(r)
     conflicts = []
 
@@ -172,7 +173,7 @@ def merge(r, name):
             conflict = True
             data, mode = blob(kept), kept[0]
         else:
-            data, conflict = mergemod.merge_files(blob(b), blob(o), blob(t), label, name)
+            data, conflict = mergemod.merge_files(blob(b), blob(o), blob(t), label, name, style, base[:7])
             mode = t[0] if o[0] == (b or o)[0] else o[0]
             write_worktree_file(r, path, mode, data)
         if conflict:
@@ -184,7 +185,7 @@ def merge(r, name):
         else:
             entries[(path, 0)] = index.entry_for_file(r, path)
     index.write(r, entries)
-    message = ("Merge branch '%s'\n" if is_branch else "Merge commit '%s'\n") % name
+    message = message or (("Merge branch '%s'\n" if is_branch else "Merge commit '%s'\n") % name)
     if conflicts:
         with open(r.path("MERGE_HEAD"), "w") as f:
             f.write(their + "\n")

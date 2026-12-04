@@ -191,3 +191,20 @@ class Merging(Sandbox):
         r = repo.open_repo(self.dir)
         base = workflow.merge_base(r, self.rg("rev-parse", "main"), self.rg("rev-parse", "topic"))
         self.assertEqual(base, self.rg("rev-parse", "main~2"))
+
+    def test_diff3_style_shows_the_base_like_real_git(self):
+        self.fork()
+        self.on_main("f.txt", "l1\nMAIN\nl3\nl4\nl5\n")
+        self.on_topic("f.txt", "l1\nTOPIC\nl3\nl4\nl5\n", T3)
+        other = self.dir + "-git"
+        self.clone_dir(other)
+        self.addCleanup(shutil.rmtree, other, True)
+        self.rg("config", "merge.conflictStyle", "diff3")
+        self.rg("merge", "topic", check=False, env=T3)
+        import subprocess
+        subprocess.run(["git", "--git-dir=" + other + "/.regit", "--work-tree=" + other, "-c", "merge.conflictStyle=diff3",
+                        "merge", "topic"], cwd=other, env=dict(helpers.ENV, **T3), capture_output=True)
+        with open(other + "/f.txt", "rb") as f:
+            theirs = f.read()
+        self.assertIn(b"||||||| ", theirs)
+        self.assertEqual(self.read("f.txt"), theirs)
