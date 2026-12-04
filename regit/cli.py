@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 
-from . import commits, config, diff, history, index, objects, refs, repo as repomod, revs, status, trees
+from . import commits, config, diff, history, index, objects, refs, repo as repomod, revs, status, trees, workflow
 from .repo import RegitError
 
 
@@ -46,7 +46,7 @@ def cmd_cat_file(argv):
     p.add_argument("object")
     a = p.parse_args(argv)
     r = repomod.find()
-    sha = objects.expand_prefix(r, a.object)
+    sha = revs.rev_parse(r, a.object)
     kind, data = objects.read_object(r, sha)
     if a.t:
         out(kind + "\n")
@@ -79,7 +79,9 @@ def cmd_ls_tree(argv):
     p.add_argument("-r", action="store_true", help="go into folders")
     a = p.parse_args(argv)
     r = repomod.find()
-    sha = objects.expand_prefix(r, a.tree)
+    sha = revs.rev_parse(r, a.tree)
+    if objects.read_object(r, sha)[0] == "commit":  # a commit means its tree
+        sha = commits.read_commit(r, sha)["tree"]
     if a.r:
         for path, (mode, h) in sorted(trees.flatten(r, sha).items()):
             out("%06o blob %s\t%s\n" % (mode, h, path))
@@ -210,24 +212,6 @@ def cmd_write_tree(argv):
     out(index.write_tree(repomod.find()) + "\n")
 
 
-def do_commit(r, message):
-    """the whole of commit. index to tree then a commit object then move the branch"""
-    tree = index.write_tree(r)
-    head = refs.head_commit(r)
-    parents = [head] if head else []
-    merge_head = r.path("MERGE_HEAD")
-    if os.path.exists(merge_head):
-        parents.append(open(merge_head).read().strip())
-    elif head and commits.read_commit(r, head)["tree"] == tree:
-        raise RegitError("nothing to commit")
-    sha = commits.commit_tree(r, tree, parents, message)
-    refs.update_ref(r, "HEAD", sha)
-    for f in ("MERGE_HEAD", "MERGE_MSG"):
-        if os.path.exists(r.path(f)):
-            os.remove(r.path(f))
-    return sha, head is None
-
-
 def cmd_commit(argv):
     p = argparse.ArgumentParser(prog="regit commit")
     p.add_argument("-m", help="message")
@@ -238,7 +222,7 @@ def cmd_commit(argv):
         message = open(r.path("MERGE_MSG")).read()
     if message is None:
         raise RegitError("give a message with -m")
-    sha, root = do_commit(r, message)
+    sha, root = workflow.do_commit(r, message)
     branch = refs.current_branch(r) or "detached HEAD"
     out("[%s%s %s] %s\n" % (branch, " (root-commit)" if root else "", sha[:7], message.strip().split("\n")[0]))
 
@@ -325,6 +309,42 @@ def cmd_show(argv):
     new = trees.flatten(r, info["tree"])
     old = trees.flatten(r, commits.read_commit(r, info["parents"][0])["tree"]) if info["parents"] else {}
     out(diff.diff_maps(r, old, new))
+
+
+def cmd_checkout(argv):
+    p = argparse.ArgumentParser(prog="regit checkout")
+    p.add_argument("-b", help="make this new branch and switch to it")
+    p.add_argument("target", nargs="?")
+    a = p.parse_args(argv)
+    r = worktree_repo()
+    if not a.b and not a.target:
+        raise RegitError("checkout what")
+    out(workflow.switch_to(r, a.target, create=a.b) + "\n")
+
+
+def cmd_reset(argv):
+    p = argparse.ArgumentParser(prog="regit reset")
+    p.add_argument("--hard", action="store_true", required=True)
+    p.add_argument("rev", nargs="?", default="HEAD")
+    a = p.parse_args(argv)
+    r = worktree_repo()
+    workflow.hard_reset(r, revs.rev_parse(r, a.rev))
+
+
+def cmd_merge(argv):
+    p = argparse.ArgumentParser(prog="regit merge")
+    p.add_argument("name", nargs="?")
+    p.add_argument("--abort", action="store_true")
+    a = p.parse_args(argv)
+    r = worktree_repo()
+    if a.abort:
+        if not os.path.exists(r.path("MERGE_HEAD")):
+            raise RegitError("no merge to abort")
+        workflow.hard_reset(r, refs.head_commit(r))
+        return
+    if not a.name:
+        raise RegitError("merge what")
+    out(workflow.merge(r, a.name) + "\n")
 
 
 def main(argv=None):
