@@ -37,9 +37,10 @@ def init(path, bare=False):
 def open_repo(path):
     """open a repo at an exact path. works for normal and bare ones"""
     path = os.path.abspath(path)
-    inner = os.path.join(path, DIRNAME)
-    if os.path.isdir(inner):
-        return Repo(inner, path)
+    for inner_name in (DIRNAME, ".git"):  # we can also talk to a real git repo if its objects are loose
+        inner = os.path.join(path, inner_name)
+        if os.path.isdir(inner):
+            return Repo(inner, path)
     if os.path.isfile(os.path.join(path, "HEAD")) and os.path.isdir(os.path.join(path, "objects")):
         return Repo(path, None)
     raise RegitError("no regit repo at " + path)

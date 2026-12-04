@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 
-from . import commits, config, diff, history, index, objects, refs, repo as repomod, revs, status, trees, workflow
+from . import commits, config, diff, history, index, objects, refs, pack, remote, repo as repomod, revs, status, trees, workflow
 from .repo import RegitError
 
 
@@ -345,6 +345,69 @@ def cmd_merge(argv):
     if not a.name:
         raise RegitError("merge what")
     out(workflow.merge(r, a.name) + "\n")
+
+
+def cmd_pack_objects(argv):
+    """read object hashes from stdin and write a pack to stdout"""
+    r = repomod.find()
+    shas = [line.strip() for line in sys.stdin.read().split() if line.strip()]
+    out(pack.build(r, shas))
+
+
+def cmd_unpack_objects(argv):
+    """read a pack from stdin and store the objects"""
+    r = repomod.find()
+    n = len(pack.unpack(r, sys.stdin.buffer.read()))
+    out("unpacked %d objects\n" % n)
+
+
+def cmd_remote(argv):
+    p = argparse.ArgumentParser(prog="regit remote")
+    p.add_argument("action", nargs="?", default="list", choices=["add", "list"])
+    p.add_argument("name", nargs="?")
+    p.add_argument("url", nargs="?")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    if a.action == "add":
+        remote.add_remote(r, a.name, a.url)
+    else:
+        for name, url in remote.list_remotes(r):
+            out("%s\t%s\n" % (name, url))
+
+
+def cmd_clone(argv):
+    p = argparse.ArgumentParser(prog="regit clone")
+    p.add_argument("src")
+    p.add_argument("dst")
+    a = p.parse_args(argv)
+    out(remote.clone(a.src, a.dst)[1] + "\n")
+
+
+def cmd_fetch(argv):
+    p = argparse.ArgumentParser(prog="regit fetch")
+    p.add_argument("name", nargs="?", default="origin")
+    a = p.parse_args(argv)
+    out(remote.fetch(repomod.find(), a.name) + "\n")
+
+
+def cmd_push(argv):
+    p = argparse.ArgumentParser(prog="regit push")
+    p.add_argument("name", nargs="?", default="origin")
+    p.add_argument("branch", nargs="?")
+    p.add_argument("--force", "-f", action="store_true")
+    a = p.parse_args(argv)
+    r = repomod.find()
+    branch = a.branch or refs.current_branch(r)
+    if not branch:
+        raise RegitError("say which branch to push")
+    out(remote.push(r, a.name, branch, a.force) + "\n")
+
+
+def cmd_pull(argv):
+    p = argparse.ArgumentParser(prog="regit pull")
+    p.add_argument("name", nargs="?")
+    a = p.parse_args(argv)
+    out(remote.pull(worktree_repo(), a.name) + "\n")
 
 
 def main(argv=None):
