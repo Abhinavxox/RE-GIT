@@ -15,3 +15,16 @@
 - pro git book git objects https://git-scm.com/book/en/v2/Git-Internals-Git-Objects
 - git magic secrets revealed https://crypto.stanford.edu/~blynn/gitmagic/ch08.html
 - princeton content addressable storage and git https://www.cs.princeton.edu/courses/archive/fall23/cos316/notes/Content%20Addressable%20Storage%20&%20Git.pdf
+
+## merge and conflicts
+- git merge strategies https://git-scm.com/docs/merge-strategies
+- git merge https://git-scm.com/docs/git-merge
+- pro git advanced merging https://git-scm.com/book/en/v2/Git-Tools-Advanced-Merging
+- pro git rerere https://git-scm.com/book/en/v2/Git-Tools-Rerere
+- git rerere https://git-scm.com/docs/git-rerere
+- git config merge section for conflictStyle https://git-scm.com/docs/merge-config
+- git merge conflicts page which git merge points to and which we did not read https://git-scm.com/docs/gitmergeconflicts
+
+## index pack and protocol
+- git index format https://git-scm.com/docs/index-format
+- git pack format https://git-scm.com/docs/gitformat-pack
