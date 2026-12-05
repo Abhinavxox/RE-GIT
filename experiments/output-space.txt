@@ -1,0 +1,25 @@
+## history of 200 commits. one file of 25.0 KB. one line changes in each commit
+objects in the store              600 (200 commits + 200 trees + 200 blobs)
+raw snapshots added up            5202.5 KB
+regit loose objects (bytes)       334.1 KB in 600 files
+regit loose objects (disk blocks) 2400.0 KB
+regit pack without deltas         330.6 KB
+real git after gc (bytes)         87.2 KB in 5 files
+real git after gc (disk blocks)   100.0 KB
+ratio raw / real git gc           60 to 1
+ratio regit loose / real git gc   4 to 1
+
+## 100 files with identical content
+files in the folder               100
+blobs stored                      1
+trees stored                      1
+
+## what one small edit adds to the store
+tree       35 bytes of content     52 bytes on disk
+commit    166 bytes of content    133 bytes on disk
+blob    27947 bytes of content   1163 bytes on disk
+
+## speed on 2000 small files (best of 3 runs, includes process start)
+add     regit 0.31s   real git 0.04s
+status  regit 0.19s   real git 0.04s
+regit hashes every file on every status. real git skips files whose size and time did not change

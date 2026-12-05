@@ -1,0 +1,135 @@
+=== regit merge topic
+regit: conflict in: f.txt
+fix the files then  regit add  them and  regit commit
+
+=== the file on disk
+title
+line a
+<<<<<<< HEAD
+MAIN CHANGE
+=======
+TOPIC CHANGE
+>>>>>>> topic
+line c
+line d
+end by topic
+
+=== real git status
+On branch main
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Changes to be committed:
+	new file:   t.txt
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both modified:   f.txt
+
+
+=== real git ls-files -u   (stage 1 base  2 ours  3 theirs)
+100644 cb2c072f9423fdc83e3236a592eb2a47c0df6fde 1	f.txt
+100644 65eb3dff985492fb8eee729e6b6fd8af0b6dd745 2	f.txt
+100644 75d28bff49a519fe231ae6e9986d30d17f2acd91 3	f.txt
+
+=== real git show :1:f.txt  :2:f.txt  :3:f.txt
+-- stage 1
+title
+line a
+line b
+line c
+line d
+end
+-- stage 2
+title
+line a
+MAIN CHANGE
+line c
+line d
+end
+-- stage 3
+title
+line a
+TOPIC CHANGE
+line c
+line d
+end by topic
+
+=== real git diff   (combined diff while unmerged)
+diff --cc f.txt
+index 65eb3df,75d28bf..0000000
+--- a/f.txt
++++ b/f.txt
+@@@ -1,6 -1,6 +1,10 @@@
+  title
+  line a
+++<<<<<<< HEAD
+ +MAIN CHANGE
+++=======
++ TOPIC CHANGE
+++>>>>>>> topic
+  line c
+  line d
+- end
++ end by topic
+
+=== real git log --merge --oneline
+6a681b0 main edits line b
+b73ac4e topic edits line b and the end
+
+=== fix it and commit
+=== real git log --graph --oneline
+*   e461e24 fix the conflict by hand
+|\  
+| * b73ac4e topic edits line b and the end
+* | 6a681b0 main edits line b
+|/  
+* a94fb25 base
+
+=== real git cat-file -p HEAD   (a merge commit has two parent lines)
+tree 0cf4d7c03484a0211ae87b9e7671242990fd06de
+parent 6a681b04721039848debd2a3f16248df06a9aba6
+parent b73ac4e79ba1d914c74e072314220a272f8bba79
+author demo <demo@example.com> 1797887515 -0500
+committer demo <demo@example.com> 1797887515 -0500
+
+fix the conflict by hand
+
+=== real git show HEAD   (merge commit shows a combined diff of the hand fix only)
+commit e461e24692eb974801b73104007c532137698f89
+Merge: 6a681b0 b73ac4e
+Author: demo <demo@example.com>
+Date:   Mon Dec 21 16:11:55 2026 -0500
+
+    fix the conflict by hand
+
+diff --cc f.txt
+index 65eb3df,75d28bf..a9c5f74
+--- a/f.txt
++++ b/f.txt
+@@@ -1,6 -1,6 +1,6 @@@
+  title
+  line a
+- MAIN CHANGE
+ -TOPIC CHANGE
+++BOTH CHANGES
+  line c
+  line d
+- end
++ end by topic
+
+=== real git log --first-parent --oneline
+e461e24 fix the conflict by hand
+6a681b0 main edits line b
+a94fb25 base
+
+=== real git log --oneline --merges
+e461e24 fix the conflict by hand
+
+=== real git show --diff-merges=first-parent HEAD --stat
+fix the conflict by hand
+
+ f.txt | 4 ++--
+ t.txt | 1 +
+ 2 files changed, 3 insertions(+), 2 deletions(-)

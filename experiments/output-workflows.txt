@@ -1,0 +1,22 @@
+# the official repo is a bare repo on a server. here it is just a folder
+[main (root-commit) 03675e7] first release
+pushed 3 objects. main is now at 03675e7
+
+# dana forks. a fork is just a clone that lives on a public place
+[feature-x 6879dd1] add feature x
+pushed 6 objects. feature-x is now at 6879dd1
+
+# dana asks the manager to pull. that is the pull request
+# the manager adds dana as a remote then fetches and looks before merging
+fetched 3 objects from dana
+6879dd1 add feature x
+03675e7 first release
+fast forward to 6879dd1
+pushed 3 objects. main is now at 6879dd1
+
+# the graph of the official repo
+graph RL
+  n6879dd1["6879dd1 add feature x"]
+  n6879dd1 --> n03675e7
+  n03675e7["03675e7 first release"]
+  main(["main"]) -.-> n6879dd1

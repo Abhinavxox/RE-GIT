@@ -1,0 +1,77 @@
+
+$ regit init
+  new     HEAD  'ref: refs/heads/main'
+  new     config  '[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false'
+
+$ regit add a.txt
+  new     index  104 bytes  entries 1
+  new     blob 5626abf  19 bytes  'one\n'
+
+$ regit commit -m first
+  output   [main (root-commit) a2bbb75] first
+  new     tree 20e50a0  50 bytes  entries a.txt
+  new     commit a2bbb75  108 bytes  'first'
+  new     refs/heads/main  'a2bbb755a0c818f8dd69c8caa15bb8914c264737'
+
+$ regit add .
+  changed index  176 bytes  entries 2
+  new     blob 814f4a4  23 bytes  'one\ntwo\n'
+  new     blob af9c6fd  19 bytes  'bee\n'
+
+$ regit commit -m second
+  output   [main dec8127] second
+  new     commit dec8127  137 bytes  'second'
+  new     tree ee57fed  76 bytes  entries a.txt b.txt
+  changed refs/heads/main  'dec812731ae25a8a955d5388a8212d26ac237c60'
+
+$ regit branch topic
+  new     refs/heads/topic  'dec812731ae25a8a955d5388a8212d26ac237c60'
+
+$ regit checkout topic
+  output   switched to branch topic
+  changed HEAD  'ref: refs/heads/topic'
+
+$ regit add c.txt
+  changed index  248 bytes  entries 3
+  new     blob 558ad60  19 bytes  'sea\n'
+
+$ regit commit -m on topic
+  output   [topic b42ca28] on topic
+  new     commit b42ca28  138 bytes  'on topic'
+  new     tree b613f09  102 bytes  entries a.txt b.txt c.txt
+  changed refs/heads/topic  'b42ca28c39f2ace8d722bf80883383851e20fc42'
+
+$ regit checkout main
+  output   switched to branch main
+  changed HEAD  'ref: refs/heads/main'
+  changed index  176 bytes  entries 2
+
+$ regit add a.txt
+  changed index  176 bytes  entries 2
+  new     blob 4cb29ea  30 bytes  'one\ntwo\nthree\n'
+
+$ regit commit -m on main
+  output   [main e5c4dbc] on main
+  new     tree b056635  76 bytes  entries a.txt b.txt
+  new     commit e5c4dbc  136 bytes  'on main'
+  changed refs/heads/main  'e5c4dbc792e8034d361971179c5a1087d0eedd5d'
+
+$ regit merge topic
+  output   merged into a new commit 87f34b6
+  changed index  248 bytes  entries 3
+  new     commit 87f34b6  176 bytes  "Merge branch 'topic'"
+  new     tree e602de3  102 bytes  entries a.txt b.txt c.txt
+  changed refs/heads/main  '87f34b6dcc2ffadb80a1bf8203164ec8ca7f122d'
+
+$ regit remote add origin /var/folders/z0/148g4q6s7ns4_lq5l364y8qh0000gn/T/regit-trace-37ca_s4v-hub.git
+  changed config  '[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n[remote "origin"]\n\turl = /var/folders/z0/148g4q6s7ns4_lq5l364y8qh0000gn/T/regit-trace-37ca_s4v-hub.git\n\tfetch = +refs/heads/*:refs/remotes/origin/*'
+
+$ regit push origin main
+  output   pushed 15 objects. main is now at 87f34b6
+  new     refs/remotes/origin/main  '87f34b6dcc2ffadb80a1bf8203164ec8ca7f122d'
+
+$ regit status -s
+  nothing inside .regit changed
+
+in the hub (a bare repo) after the push
+  objects 15  refs/heads/main = 87f34b6
