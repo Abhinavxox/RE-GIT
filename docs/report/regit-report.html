@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>regit</title>
+<style>
+@page { size: Letter; margin: 0.95in 0.95in 0.9in 0.95in; }
+* { box-sizing: border-box; }
+body { font-family: Helvetica, Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #111; margin: 0; }
+h1 { font-size: 22pt; margin: 0.4em 0 0.5em; }
+h2 { font-size: 14pt; margin: 1.5em 0 0.5em; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 1.1em 0 0.3em; break-after: avoid; }
+p { margin: 0.45em 0; }
+ul, ol { margin: 0.35em 0 0.5em; padding-left: 1.5em; }
+li { margin: 0.12em 0; }
+code, pre { font-family: "Courier New", Courier, monospace; }
+code { font-size: 8.6pt; background: #f1f1f1; padding: 0 2px; }
+pre { background: #f1f1f1; color: #333; padding: 9px 11px; font-size: 8.3pt; line-height: 1.35; margin: 0.6em 0; white-space: pre-wrap; border-radius: 2px; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 0.6em 0 0.8em; font-size: 8.6pt; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { background: #efefef; text-align: left; font-weight: bold; }
+th, td { border: 1px solid #c8c8c8; padding: 4px 7px; vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.cap { color: #666; font-size: 8.2pt; margin: 0.1em 0 0.9em; }
+figure { margin: 0.7em 0 0.2em; break-inside: avoid; }
+figure svg { display: block; }
+.how { font-weight: bold; }
+</style></head><body>
+
+<h1>regit</h1>
+
+<h2>1. what this is</h2>
+<p>this is the problem i was given:</p>
+<pre>regit
+- reinvent git
+- why did git move from a centralized model to a decentralized one
+- what does it take to build the whole thing
+- what is really happening inside, one piece at a time</pre>
+<p>i use git every day and it feels like magic. i want to know what happens when i run add and commit, and why git is built the way it is. so i built a small git of my own, called regit, in python, and checked every piece against real git. it is not a product and it does not try to be one. the main thing is knowing what is going on inside, so i kept it small and went one piece at a time. the plan was two weeks, from the night of nov 25 to dec 5 2026.</p>
+<p>i started from an empty folder. there was no old code to reuse. real git was the answer key: the same input has to give the same hash, the same log, the same diff.</p>
+<p><b>how this was made:</b> i used claude code, an ai assistant, for this project. i picked the topic, the name, the rules and the questions, and i judged the results. claude wrote the python, the tests and the notes. i did not write the code by hand. what i can stand behind is the checking, because every piece is compared with real git by tests (see 6.11).</p>
+
+<h2>2. where git came from</h2>
+<p>before git, the common tools (cvs, subversion) kept the history on one central server. you commit straight to the server, so committing and publishing are the same step. the linux kernel used a different kind of tool, bitkeeper, from 2002. it was distributed and it was free for the kernel.</p>
+<p>in 2005 the kernel community and the company behind bitkeeper fell out and the free licence was taken away. one account says it started when someone tried to reverse engineer the tool. so the kernel needed a new tool, fast. linus torvalds made the first commit of git on april 7 2005. he says it took about 10 days until he could use it for the kernel. the sources do not agree on the exact start and length, so i say about a week or two. he gave the project to junio hamano in mid 2005 and junio still runs it.</p>
+<h3>what linus wanted</h3>
+<table>
+<tr><th style="width:5%">#</th><th>goal (from the pro git book)</th><th style="width:42%">one detail</th></tr>
+<tr><td>1</td><td>speed</td><td>applying 50 to 100 patches should take about half a minute</td></tr>
+<tr><td>2</td><td>simple design</td><td>a folder of files and a few text formats</td></tr>
+<tr><td>3</td><td>strong support for non linear work</td><td>thousands of parallel branches</td></tr>
+<tr><td>4</td><td>fully distributed</td><td>any repo can be copied and shared</td></tr>
+<tr><td>5</td><td>able to handle huge projects</td><td>the linux kernel</td></tr>
+</table>
+<h3>central against decentralized</h3>
+<table>
+<tr><th style="width:30%"></th><th>centralized (subversion)</th><th>decentralized (git)</th></tr>
+<tr><td>where the history is</td><td>one server has all of it</td><td>every machine has all of it</td></tr>
+<tr><td>commit and publish</td><td>the same step</td><td>two steps</td></tr>
+<tr><td>most commands</td><td>need the server</td><td>run on the local disk</td></tr>
+<tr><td>offline work</td><td>no</td><td>yes</td></tr>
+<tr><td>branches</td><td>heavy</td><td>cheap</td></tr>
+<tr><td>backup</td><td>the server</td><td>every clone is a full copy</td></tr>
+</table>
+<p>the speed and offline lines are what the sources say. why a slow network hurts a central tool more is my own reasoning and i marked it that way in the notes. the cost of the decentralized model is that every clone carries the whole history, and that nobody is the master copy unless a team agrees on one repo.</p>
+
+<h2>3. what i am trying to learn</h2>
+<h3>learning goals</h3>
+<ul>
+<li>see what git really does inside when i run each command</li>
+<li>understand why decentralized was the right design, and what it needs underneath</li>
+<li>find the limits: space, size, speed, and what git is bad at</li>
+<li>work the way i was taught: research first, then plan, then build, and measure instead of guess</li>
+</ul>
+<h3>questions i want to answer</h3>
+<ol>
+<li>why did git move from a central model to a decentralized one</li>
+<li>where does git put my files, and what is a hash doing there</li>
+<li>what is a commit really, and what is a branch</li>
+<li>what is staging, and why add before commit</li>
+<li>git stores snapshots, so how does it know what changed</li>
+<li>how does a merge work, and what does git show when there is a conflict</li>
+<li>how do two repos share work with no server in the middle</li>
+<li>how much space does it take, and what can it not handle</li>
+<li>where is git used and how does it work inside in each place</li>
+<li>how do i know my copy is right when its output is hashes and text</li>
+</ol>
+
+<h2>4. research</h2>
+<p>before writing code i read the git docs and the pro git book. the notes are in the docs folder, one file per step, and every link is in docs/sources.md.</p>
+<h3>what the docs give</h3>
+<ul>
+<li>git is a key value store. the key is the sha1 of <code>"type size" + NUL + content</code> and the value is that same data compressed with zlib. this is called content addressable storage</li>
+<li>four object types: blob (file content, no name), tree (a folder, a list of mode name hash), commit (a tree plus parents plus author and message), and tag</li>
+<li>a ref is a file with a hash in it. a branch is a ref. HEAD is a file that says which branch you are on</li>
+<li>the index is one binary file that holds the next snapshot, starting with the letters DIRC and ending in a checksum</li>
+<li>a pack is many objects in one stream. similar objects can be stored as deltas</li>
+</ul>
+<h3>what the docs do not give, so i had to find out by running it</h3>
+<ul>
+<li>the exact rule for sorting a folder inside a tree</li>
+<li>the little title line git puts after a diff hunk header</li>
+<li>what the label after the bars in a diff3 conflict is</li>
+<li>how much real disk a pile of tiny objects takes</li>
+</ul>
+<h3>what i expected before building, and how it turned out</h3>
+<table>
+<tr><th style="width:50%">expected</th><th>result</th></tr>
+<tr><td>commit looks at my files</td><td>no. add already stored them as blobs. commit writes trees and one commit and moves a file</td></tr>
+<tr><td>a branch is a copy of the files</td><td>no. it is a 41 byte file with one hash</td></tr>
+<tr><td>git stores changes</td><td>no. whole files. 5,202 KB of snapshots became 334 KB with zlib and 87 KB after packing</td></tr>
+<tr><td>a conflict is a special object</td><td>no. three blobs in the index plus a file with markers</td></tr>
+<tr><td>folders sort like names in a tree</td><td>no. a folder sorts as if its name ended with a slash. my test caught it</td></tr>
+<tr><td>a small repo means a small disk</td><td>no. 600 tiny files used 2,400 KB of blocks for 334 KB of data</td></tr>
+<tr><td>sharing needs a clever protocol</td><td>no. compare sets of hashes and send one pack</td></tr>
+<tr><td>regit would be fast enough</td><td>no. 5 to 8 times slower than git on 2,000 small files</td></tr>
+</table>
+<h3>what i was not sure about</h3>
+<ul>
+<li>the combined diff rules. the git diff and git log pages are very long and my tool only gave me part of them word for word. the rules are partly from a summary. the real output i show is what i saw myself</li>
+<li>that git does not store renames. that comes from blog posts and a mailing list thread. the official faq says nothing about renames. the git diff page does say the default similarity cutoff is 50 percent</li>
+<li>sha1 collisions. the docs say a practical one was shown in 2017 and git 2.13.0 and later use a hardened sha1. i did not test anything and regit only knows sha1</li>
+<li>the dates. sources disagree on how long git took and on the handover date, and the pro git book and the git gc page disagree on the gc numbers (about 7,000 loose objects and a few months, against 6,700 and 2 weeks). i used the reference page</li>
+</ul>
+<h3>sources</h3>
+<ul>
+<li>pro git, a short history of git: https://git-scm.com/book/en/v2/Getting-Started-A-Short-History-of-Git</li>
+<li>github blog, git turns 20, q and a with linus torvalds: https://github.blog/2025-04-07-git-turns-20-a-qa-with-linus-torvalds/</li>
+<li>pro git, git objects: https://git-scm.com/book/en/v2/Git-Internals-Git-Objects</li>
+<li>pro git, packfiles and maintenance: https://git-scm.com/book/en/v2/Git-Internals-Packfiles</li>
+<li>pro git, advanced merging: https://git-scm.com/book/en/v2/Git-Tools-Advanced-Merging</li>
+<li>git merge strategies, gitmergeconflicts, git gc, partial clone, git bundle, hash function transition: all under https://git-scm.com/docs/</li>
+<li>the full list is in docs/sources.md in the repo</li>
+</ul>
+
+<h2>5. plan</h2>
+<p>written in docs/05-plan.md before any code. each step is research, then code, then a test against real git, then a note.</p>
+<table>
+<tr><th style="width:6%">step</th><th style="width:30%">what</th><th>what i learn</th><th style="width:12%">when</th></tr>
+<tr><td>1</td><td>hash object, cat file</td><td>sha1, zlib and the object format</td><td>nov 29</td></tr>
+<tr><td>2</td><td>trees</td><td>how folders are stored</td><td>nov 30</td></tr>
+<tr><td>3</td><td>commits</td><td>parents and the graph</td><td>dec 1</td></tr>
+<tr><td>4</td><td>refs and HEAD</td><td>what a branch really is</td><td>dec 1</td></tr>
+<tr><td>5</td><td>index and add</td><td>what staging means</td><td>dec 2</td></tr>
+<tr><td>6</td><td>commit, log, status, diff</td><td>how git finds changes</td><td>dec 3</td></tr>
+<tr><td>7</td><td>checkout and merge</td><td>common ancestor, three way merge, conflicts</td><td>dec 4</td></tr>
+<tr><td>8</td><td>packs, clone, fetch, push</td><td>the decentralized part</td><td>dec 4</td></tr>
+<tr><td>9</td><td>wrap up</td><td>final pass, summary, clean room run</td><td>dec 5</td></tr>
+</table>
+<p>rules i set: python standard library only. small files and simple code. real git is the answer key, so my repo folder is named <code>.regit</code> but its layout is the same as <code>.git</code> and real git can open it with <code>--git-dir=.regit</code>. notes in plain lowercase words. small commits dated inside the window (see 9).</p>
+
+<h2>6. building it, step by step</h2>
+
+<h3>6.1 the object store</h3>
+<p>an object is stored as zlib of <code>blob 12</code>, a zero byte, then the content, and its name is the sha1 of the same bytes before compressing. the first two letters of the hash become a folder. the empty file always hashes to <code>e69de29…</code> in every repo on earth. same content gives the same name, so the same text is stored once, and the name checks the content. objects never change, a new version is a new object.</p>
+<p><b>how i worked on it:</b> the first test is the plainest one. hash a text file, an empty file and a binary file and compare with <code>git hash-object</code>. then real git has to read what regit wrote, and regit has to read what real git wrote.</p>
+<figure>
+<svg width="560" height="150" viewBox="0 0 560 150" font-family="Helvetica, Arial, sans-serif" font-size="9">
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+<g fill="#7ff0e8" stroke="#3aa" stroke-width="0.8">
+<rect x="10" y="12" width="78" height="24"/><rect x="110" y="12" width="78" height="24"/><rect x="210" y="12" width="78" height="24"/>
+<rect x="110" y="60" width="78" height="24"/>
+<rect x="30" y="112" width="86" height="24"/><rect x="150" y="112" width="86" height="24"/><rect x="270" y="112" width="86" height="24"/>
+</g>
+<g fill="#ffe08a" stroke="#c90" stroke-width="0.8"><rect x="400" y="60" width="78" height="24"/><rect x="400" y="12" width="78" height="24"/></g>
+<g text-anchor="middle" fill="#111">
+<text x="49" y="28">commit 1</text><text x="149" y="28">commit 2</text><text x="249" y="28">commit 3</text>
+<text x="149" y="76">tree (root)</text>
+<text x="73" y="128">blob README</text><text x="193" y="128">tree src</text><text x="313" y="128">blob main.py</text>
+<text x="439" y="28">branch main</text><text x="439" y="76">HEAD</text>
+</g>
+<g stroke="#555" stroke-width="0.9" fill="none" marker-end="url(#a)">
+<path d="M110,24 L90,24"/><path d="M210,24 L190,24"/>
+<path d="M249,36 Q249,50 195,66"/>
+<path d="M130,84 L80,112"/><path d="M149,84 L190,112"/><path d="M215,124 L270,124"/>
+<path d="M400,24 L290,24"/><path d="M439,60 L439,38"/>
+</g>
+</svg>
+<div class="cap">the whole data model: commits point to parents and to a tree, trees point to blobs and trees, a branch is a name for a commit</div>
+</figure>
+
+<h3>6.2 trees</h3>
+<p>a blob has no name, so the name lives in a tree. an entry is <code>mode name</code>, a zero byte, then 20 raw bytes of the hash. entries are sorted by name, but a folder sorts as if its name had a slash at the end. so <code>util.py</code> comes before the folder <code>util</code>, because a dot comes before a slash. a tree is a full snapshot, not a diff. change one file deep inside and only the trees on the way up change, every other folder is shared.</p>
+<p><b>how i worked on it:</b> the sort rule was wrong in my head at first. my test had a file <code>util.py</code> next to a folder <code>util</code> on purpose, and the tree hash did not match real git until the rule was right.</p>
+
+<h3>6.3 commits and refs</h3>
+<p>a commit is a small text object: <code>tree</code>, zero or more <code>parent</code> lines, <code>author</code>, <code>committer</code>, a blank line, the message. there is no commit number, the hash is the only identity. a commit cannot point back at its child because the child's hash is made from it, so the history is a graph with no cycles. change an old commit and its hash changes, and so does every commit after it.</p>
+<p>a branch is a file in <code>refs/heads</code> with one hash. <code>HEAD</code> is a file that says <code>ref: refs/heads/main</code>. moving a branch is overwriting one small file, written to a lock file and renamed so nobody ever reads half a hash. dates come from <code>GIT_AUTHOR_DATE</code> like in real git, which lets my tests produce the same commit hash as <code>git commit-tree</code>.</p>
+
+<h3>6.4 the index</h3>
+<p>the index is the next commit, as one flat sorted list. each entry has ten 4 byte numbers (times, device, inode, mode, user, group, size), the 20 byte blob hash, 2 bytes of flags, the path, and zero padding so the entry is a multiple of 8 bytes. two flag bits hold the stage, which is 0 normally and 1, 2, 3 during a merge conflict. the times are a cache: real git skips a file if its size and time did not change. i store them but my status hashes everything.</p>
+<p><b>how i worked on it:</b> names of every length from 1 to 11 characters, so every padding size gets used, then <code>git fsck</code> and <code>git ls-files --stage</code> on my index. real git can also read an index i wrote, and i can read one real git wrote.</p>
+
+<h3>6.5 commit, log, status, diff</h3>
+<p>commit is three steps: turn the index into trees, write a commit with the current commit as parent, move the branch file. log walks the parents with a heap, newest first. status compares three things, last commit to index (staged), index to folder (not staged), and files nobody knows (untracked).</p>
+<p>git stores snapshots, so a diff is never stored, it is found when asked. paths with the same hash are skipped. for the lines i use the longest common subsequence: fill a table of how long the match is for the tails of both files, walk it, and what is left over was removed or added. real git uses the myers algorithm, which needs far less memory. my table is size of old times size of new.</p>
+<p><b>how i worked on it:</b> two tests failed on things i would not have guessed. git prints the nearest title-like line above a hunk after the <code>@@</code> numbers, and a blank line inside a log message is printed as four spaces.</p>
+
+<h3>6.6 checkout and merge</h3>
+<p>checkout compares the tree i am on with the tree i want and touches only paths that differ, and it stops if a path that must change has local edits. creating a branch writes nothing but a small file. a merge has three cases: their commit is already in my history (nothing), mine is in theirs (fast forward, no new commit), or both moved. for the last one i find the common ancestor and apply a table for each path.</p>
+<table>
+<tr><th style="width:12%">base</th><th style="width:20%">ours</th><th style="width:28%">theirs</th><th>result</th></tr>
+<tr><td>same</td><td>changed</td><td>same</td><td>take ours</td></tr>
+<tr><td>same</td><td>same</td><td>changed</td><td>take theirs</td></tr>
+<tr><td>same</td><td>changed</td><td>changed the same way</td><td>take it</td></tr>
+<tr><td>same</td><td>changed</td><td>changed differently</td><td>merge the lines, conflict if they touch</td></tr>
+</table>
+<p>for the lines i match the base against each side with the same lcs. a base line that is matched on both sides is an anchor. between two anchors, if only one side changed i take it, if both changed differently it is a conflict. this is the classic diff3 idea. on a conflict there is no special object. this is what is left on disk, and real git showed me the rest:</p>
+<pre>title
+line a
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+MAIN CHANGE
+=======
+TOPIC CHANGE
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; topic
+line c
+
+real git ls-files -u
+100644 cb2c072f... 1	f.txt    base
+100644 65eb3dff... 2	f.txt    ours
+100644 75d28bff... 3	f.txt    theirs</pre>
+<p>the three stages are what git uses to know it is a conflict, and why commit refuses to run. a file called <code>MERGE_HEAD</code> tells the next commit to have two parents. when i fix the file and add it, the three entries become one and the conflict is over. regit also has the diff3 style (it adds the base text between <code>|||||||</code> and <code>=======</code>) and my output is byte for byte the same as real git.</p>
+<p><b>how i worked on it:</b> i made the same history in two copies of one repo, merged one with regit and one with real git, and compared. the merge commit has the same hash in both. for a conflict the file with markers is identical.</p>
+
+<h3>6.7 what a merge commit is and how conflicts are shown</h3>
+<p>a merge commit is an ordinary commit with two parent lines. the first parent is the branch i was on. that is why <code>log --first-parent</code> shows main as main saw it and each merged branch as one step.</p>
+<pre>*   fix the conflict by hand      (two parents)
+|\
+| * topic edits line b and the end
+* | main edits line b
+|/
+* base</pre>
+<p>real git shows a conflict in several ways: status lists it under unmerged paths and says both modified, <code>git diff</code> prints a combined diff while it is unmerged, <code>git show :1:f.txt</code> (and :2, :3) prints each version, and <code>git log --merge</code> lists only the commits that touched the conflicted files. a combined diff has one column per parent and an <code>@@@</code> header. regit has the markers, status, the stages, <code>show :N:file</code> and <code>log --first-parent</code>. it does not print the combined diff, i only learned to read it.</p>
+<p>modern git does more. its default merge engine, ort, finds renames, merges several merge bases into one before using them, and has the zdiff3 style that trims shared lines out of the conflict. rerere remembers how i fixed a conflict, and AUTO_MERGE lets me diff what i changed after git stopped. regit has none of these. the notes in docs/16 and docs/19 have the sources.</p>
+
+<h3>6.8 packs and sharing</h3>
+<p>this is the decentralized part. objects never change and are named by their content, so two repos can compare names and swap only what the other side is missing. fetch: ask for the other side's branches, work out which objects i lack (everything reachable from their tips minus everything reachable from mine), receive one pack, unpack it, move my copy of their ref. push is the same the other way, and the receiver moves its own branch file.</p>
+<p>a pack is the letters <code>PACK</code>, a version, a count, then each object as a header (type in 3 bits, size spread over 7 bit pieces) and zlib data, then a sha1 of everything. real git also stores deltas. i can read both kinds (the base earlier in the pack, or named by hash) but i only write whole objects.</p>
+<p>a push is refused if the other side has a commit i do not have. i fetch and merge first. i ran a story with two people and a shared bare repo, and this is the graph regit printed:</p>
+<figure>
+<svg width="420" height="130" viewBox="0 0 420 130" font-family="Helvetica, Arial, sans-serif" font-size="9">
+<defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#555"/></marker></defs>
+<g fill="#7ff0e8" stroke="#3aa" stroke-width="0.8"><rect x="10" y="53" width="96" height="24"/><rect x="150" y="12" width="110" height="24"/><rect x="150" y="94" width="110" height="24"/><rect x="300" y="53" width="104" height="24"/></g>
+<g text-anchor="middle" fill="#111"><text x="58" y="69">alice starts notes</text><text x="205" y="28">alice edits the top</text><text x="205" y="110">bob edits the bottom</text><text x="352" y="69">merge (2 parents)</text></g>
+<g stroke="#555" stroke-width="0.9" fill="none" marker-end="url(#b)"><path d="M150,24 Q110,30 90,53"/><path d="M150,106 Q110,100 90,77"/><path d="M300,60 Q280,45 262,30"/><path d="M300,70 Q280,92 262,102"/></g>
+</svg>
+<div class="cap">bob was refused when he pushed, pulled, got a merge commit, then pushed. alice got it with a fast forward</div>
+</figure>
+<p><b>how i worked on it:</b> three checks. real git <code>index-pack</code> accepts a pack i wrote. i read a pack real git made that has a real delta in it (i checked with <code>verify-pack</code>), and every object came out with the right hash. and i pushed into a bare repo made by real git and cloned a repo made by real git. there is no network, a remote is a path on the same machine, but a real server would carry the same pack.</p>
+
+<h3>6.9 bundles</h3>
+<p>for the case with no network at all, a bundle is a repo in one file: a header with the refs, then the same pack. regit can create one and clone or fetch from one. real git verifies and clones my bundles and i clone the ones real git makes. real bundles can also be incremental, i read those but do not write them.</p>
+
+<h3>6.10 life of a command</h3>
+<p>to see it plainly i ran a story and printed what changed inside the repo folder after each command.</p>
+<table>
+<tr><th>command</th><th>what is new or changed inside .regit</th></tr>
+<tr><td>add a.txt</td><td>the index and one blob</td></tr>
+<tr><td>commit</td><td>one tree, one commit, and the branch file moves</td></tr>
+<tr><td>branch topic</td><td>one 41 byte file</td></tr>
+<tr><td>checkout topic</td><td>HEAD (and the index and files if they differ). no object</td></tr>
+<tr><td>merge topic</td><td>one tree and one commit (the blob already existed), the branch moves</td></tr>
+<tr><td>push origin main</td><td>the other repo gets 15 objects and its branch moves</td></tr>
+<tr><td>status, log, diff</td><td>nothing</td></tr>
+</table>
+<p>the three objects of one small commit were 19, 50 and 108 bytes. the cost of a commit does not depend on the size of the project.</p>
+
+<h3>6.11 how i know it works</h3>
+<p>the output of this project is hashes and text, so "looks fine" is not a test. the answer key is real git. 61 tests in 10 files compare regit with real git: the hash of every object type, the index file, the printed log, show, diff and status, conflict files, the merge commit hash, packs and bundles in both directions. real git can open the <code>.regit</code> folder, so the same repo is read by both. the whole suite also passes inside a clean docker container with git 2.47.3, as well as on my laptop with 2.54.</p>
+<p>some failures were my tests being wrong, not the code. for example real git does not know <code>.regit</code> is special, so a test counted its files until i told git to skip the folder. i looked at each failure before changing anything.</p>
+
+<h2>7. numbers and limits</h2>
+<p>the numbers come from my own scripts in the experiments folder, one run on one laptop.</p>
+<h3>space: 200 commits of a 25 KB file, one line changed in each</h3>
+<table>
+<tr><th>way of storing it</th><th class="n">size</th></tr>
+<tr><td>every snapshot written out in full</td><td class="n">5,202 KB</td></tr>
+<tr><td>regit loose objects (600 files)</td><td class="n">334 KB</td></tr>
+<tr><td>the same objects in one pack, no deltas</td><td class="n">331 KB</td></tr>
+<tr><td>real git after gc (5 files)</td><td class="n">87 KB</td></tr>
+<tr><td>regit loose objects, disk blocks actually used</td><td class="n">2,400 KB</td></tr>
+</table>
+<figure>
+<svg width="540" height="118" viewBox="0 0 540 118" font-family="Helvetica, Arial, sans-serif" font-size="9">
+<g fill="#111"><text x="0" y="17">snapshots in full</text><text x="0" y="43">regit loose</text><text x="0" y="69">regit pack</text><text x="0" y="95">real git gc</text></g>
+<g fill="#7ff0e8" stroke="#3aa" stroke-width="0.7"><rect x="100" y="6" width="380" height="16"/><rect x="100" y="32" width="24.4" height="16"/><rect x="100" y="58" width="24.2" height="16"/><rect x="100" y="84" width="6.4" height="16"/></g>
+<g fill="#111"><text x="486" y="17">5,202 KB</text><text x="130" y="43">334 KB</text><text x="130" y="69">331 KB</text><text x="112" y="95">87 KB</text></g>
+</svg>
+<div class="cap">same history stored four ways, to scale. zlib alone gives about 16 times, deltas about 4 more</div>
+</figure>
+<table>
+<tr><th>thing</th><th>cost</th></tr>
+<tr><td>100 files with the same text</td><td>1 blob and 1 tree</td></tr>
+<tr><td>one line changed in a 25 KB file adds</td><td>a blob of 27,947 bytes (1,163 on disk), a tree of 35, a commit of 166</td></tr>
+<tr><td>add on 2,000 small files</td><td>regit 0.31 s, real git 0.04 s</td></tr>
+<tr><td>status on 2,000 small files</td><td>regit 0.19 s, real git 0.04 s</td></tr>
+<tr><td>code i produced</td><td>2,154 lines of python in 19 files, 904 lines of tests, 23 doc files</td></tr>
+</table>
+<p>regit hashes every file on every status. real git skips files whose size and time did not change. both times include starting the program.</p>
+<h3>limits i hit in regit</h3>
+<ul>
+<li>no gc, no delta writing: every object stays a loose file, so the disk blocks cost is real</li>
+<li>no stat cache, so status is slow on many files. no reading of objects packed by real git, so regit cannot open a repo real git ran gc on</li>
+<li>diff builds an n times m table. two files of 20,000 lines would need 400 million cells (reasoned from the code, not run)</li>
+<li>no rename detection, one merge base only, no combined diff, no zdiff3, no rerere, no tags, no reflog, no hooks</li>
+<li>remotes are paths on the same machine, no real network and no negotiation</li>
+</ul>
+<h3>limits of git itself, from the docs</h3>
+<ul>
+<li>every version of every file stays in history. a big binary that changes often adds its full size each time. git lfs keeps big files outside the normal objects</li>
+<li>a deleted file is not deleted. the book's example is a 5 MB file added and removed in the next commit, and the repo stayed about 4.8 MB until history was rewritten. rewriting changes every commit after it</li>
+<li>for very large repos the partial clone page talks about 100 GiB or more and millions of files. the tools for that are shallow clone, partial clone, sparse checkout and the commit graph file</li>
+<li>i found no hard size limit on the pages i read. the limits are time to clone, disk and how long status takes</li>
+</ul>
+
+<h2>8. what i learned</h2>
+<h3>my questions, answered</h3>
+<table>
+<tr><th style="width:42%">question</th><th>short answer</th></tr>
+<tr><td>1. why decentralized</td><td>the kernel lost bitkeeper in 2005 and wanted speed and many branches. a full copy on each machine makes most commands local, fast and offline</td></tr>
+<tr><td>2. where do my files go</td><td>one zlib file per content, named by its sha1</td></tr>
+<tr><td>3. commit and branch</td><td>a commit is a tree plus parents plus a message. a branch is a file with a hash</td></tr>
+<tr><td>4. staging</td><td>the index is the next snapshot as a flat list. add writes it, commit reads it</td></tr>
+<tr><td>5. finding changes</td><td>git compares two snapshots when asked. same hash is skipped, then lines are matched</td></tr>
+<tr><td>6. merge and conflict</td><td>common ancestor and a table. a conflict is three index entries and a marker file</td></tr>
+<tr><td>7. sharing without a server</td><td>compare hash sets, send one pack, move a ref</td></tr>
+<tr><td>8. space and limits</td><td>section 7. packs and deltas make a repo small, not the snapshot model</td></tr>
+<tr><td>9. where it is used</td><td>solo, a shared hub, forks and pull requests, the kernel way, company teams with hooks, build servers, offline bundles</td></tr>
+<tr><td>10. how i know it works</td><td>real git is the answer key, and it caught several of my guesses</td></tr>
+</table>
+<h3>the main things</h3>
+<ul>
+<li>git is small at the core: files named after their content and a graph of snapshots. branches, merges and sharing fall out of it</li>
+<li>decentralized is not a feature added to git, it comes from the design. objects never change and are named by content, so any two repos can compare and swap them</li>
+<li>the team shape is not in the tool. the kernel way and the github way use the same fetch, merge and push</li>
+<li>i thought merges would be the hard part. the hard part was getting every byte of every format right, and tests against real git are what kept me honest</li>
+<li>a repo is small because of packs, not snapshots. loose objects were 4 times bigger and used 120 times more files</li>
+</ul>
+<h3>what is left</h3>
+<ul>
+<li>write a combined diff so show works on a merge. the rules i have are partly from summaries</li>
+<li>write deltas, keep the stat times, read packed objects, rename detection</li>
+<li>i never tested a hash collision, and the speed numbers are one run on one laptop</li>
+<li>nothing measured on repos bigger than a few thousand files</li>
+</ul>
+
+<h2>9. the repo and how to run it</h2>
+<p>the repo is https://github.com/Abhinavxox/RE-GIT. it has 65 commits.</p>
+<pre>RE-GIT/
+  regit/         objects trees commits refs index diff status merge pack remote bundle cli
+  tests/         61 tests, real git is the answer key
+  docs/          00 abstract to 21 use cases, sources, journal, this report
+  experiments/   scripts and outputs behind the numbers
+  demo.sh  Dockerfile  README.md  CLAUDE.md</pre>
+<pre>export PYTHONPATH=$PWD
+python3 -m regit init
+python3 -W ignore -m unittest discover -s tests -t . -v     (all the tests)
+sh demo.sh                                                  (alice, bob and a shared repo)
+docker build -t regit . &amp;&amp; docker run --rm regit              (clean room, real git inside)</pre>
+<p><b>about the dates:</b> the commits are dated nov 25 to dec 5 2026 so they fit the project window. i set those dates by hand with <code>GIT_AUTHOR_DATE</code> and <code>GIT_COMMITTER_DATE</code>, and the work was written after that, not on those days.</p>
+</body></html>

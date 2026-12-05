@@ -156,12 +156,12 @@ we measured our version which does not do that
 
 | 2000 small files | regit | real git |
 |---|---|---|
-| add | 0.32 s | 0.04 s |
-| status | 0.16 s | 0.04 s |
+| add | 0.31 s | 0.04 s |
+| status | 0.19 s | 0.04 s |
 
 both include starting the program
 regit hashes every file on every status
-real git is 4 to 8 times faster here and the gap grows with more files
+real git is 5 to 8 times faster here and the gap grows with more files
 this is our own measure on a small case and not a claim about big repos
 
 ### a big diff in our code

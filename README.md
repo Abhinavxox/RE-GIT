@@ -52,6 +52,7 @@ then docs/06-summary.md
 | 19 merge commits and conflicts | real output from real git |
 | 20 space and scale | our measurements and the limits |
 | 21 use cases | team setups and offline |
+| regit-report.pdf | the whole project as a short paper style report (source in docs/report) |
 | journal | what we learned each day |
 | sources | every link |
 
