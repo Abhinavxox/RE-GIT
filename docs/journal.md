@@ -62,3 +62,10 @@ the decentralized part is small once the objects exist
 wrote the graph command and the demo and the summary
 full test run passes
 docker daemon was off so the clean room run is not done
+
+## dec 5 late
+asked more questions
+how a conflict looks on screen and how much space a repo takes and where git is used
+ran real experiments and put the output in the docs
+added bundles and the conflict views to regit and checked them against real git
+wrote the questions and answers doc so every question lives in one place

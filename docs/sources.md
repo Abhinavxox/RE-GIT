@@ -28,3 +28,35 @@
 ## index pack and protocol
 - git index format https://git-scm.com/docs/index-format
 - git pack format https://git-scm.com/docs/gitformat-pack
+
+## merge commits and how conflicts are shown
+- git merge conflicts page https://git-scm.com/docs/gitmergeconflicts
+- git diff tree page with the combined diff format https://git-scm.com/docs/git-diff-tree
+- pro git basic branching and merging https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging
+- git log page for first parent and merges https://git-scm.com/docs/git-log
+
+## space and scale
+- pro git packfiles https://git-scm.com/book/en/v2/Git-Internals-Packfiles
+- pro git maintenance and data recovery https://git-scm.com/book/en/v2/Git-Internals-Maintenance-and-Data-Recovery
+- git gc https://git-scm.com/docs/git-gc
+- partial clone https://git-scm.com/docs/partial-clone
+- git sparse checkout https://git-scm.com/docs/git-sparse-checkout
+- git clone https://git-scm.com/docs/git-clone
+- git lfs readme https://github.com/git-lfs/git-lfs/blob/main/README.md
+- scalar https://git-scm.com/docs/scalar
+- commit graph https://git-scm.com/docs/git-commit-graph
+- git maintenance https://git-scm.com/docs/git-maintenance
+
+## use cases
+- pro git distributed workflows https://git-scm.com/book/en/v2/Distributed-Git-Distributed-Workflows
+- pro git the protocols https://git-scm.com/book/en/v2/Git-on-the-Server-The-Protocols
+- git bundle https://git-scm.com/docs/git-bundle
+- pro git branching workflows https://git-scm.com/book/en/v2/Git-Branching-Branching-Workflows
+- pro git hooks https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks
+- pro git contributing to a project https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project
+
+## hashes and renames
+- hash function transition https://git-scm.com/docs/hash-function-transition
+- renames are inferred and not stored. only blog posts and mailing list text and not the official faq
+  https://lornajane.net/posts/2026/git-renames-are-not-renames
+  https://oleb.net/2025/git-file-renaming/

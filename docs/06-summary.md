@@ -76,7 +76,17 @@ graph RL
 - real git accepts our packs and we read packs with deltas that real git made
 - we can push into a bare repo made by real git and clone from a repo made by real git
 
-56 tests and about 2000 lines of python with no libraries
+61 tests and about 2100 lines of python with no libraries
+
+## more questions
+
+the questions we asked after the build are answered in
+
+- docs/07 questions and answers
+- docs/18 life of a command with real files from a run
+- docs/19 merge commits and how conflicts are shown with real output
+- docs/20 space and scale with our own measurements
+- docs/21 use cases and environments
 
 ## what we left out
 
@@ -89,6 +99,7 @@ said again in one place
 - tags and the packed form of old objects on disk
 - delta compression when writing
 - real network protocols and negotiation
+  bundles work and they are the same pack in a file
 - speed tricks like the stat cache and bitmaps
 - hooks and ignore files and submodules
 

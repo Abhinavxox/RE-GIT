@@ -10,6 +10,8 @@ python3 -W ignore -m unittest discover -s tests -t . -v
 sh demo.sh
 ```
 
+experiments has the scripts that made the numbers and outputs in the docs
+
 or in a clean room with real git inside
 
 ```
@@ -43,7 +45,12 @@ then docs/06-summary.md
 | 04 internals map | the plan of the insides |
 | 05 plan | the steps and dates |
 | 06 summary | what we found |
+| 07 questions | every question with a short answer |
 | 10 to 17 | one note per step |
+| 18 life of a command | what changes on disk for each command |
+| 19 merge commits and conflicts | real output from real git |
+| 20 space and scale | our measurements and the limits |
+| 21 use cases | team setups and offline |
 | journal | what we learned each day |
 | sources | every link |
 
@@ -59,3 +66,4 @@ then docs/06-summary.md
 | regit/diff.py status.py history.py | 6 diff status log |
 | regit/workflow.py and merge.py | 7 checkout and merge |
 | regit/pack.py and remote.py | 8 packs clone push |
+| regit/bundle.py | offline sharing |
