@@ -46,6 +46,7 @@ then docs/06-summary.md
 | 05 plan | the steps and dates |
 | 06 summary | what we found |
 | 07 questions | every question with a short answer |
+| 08 what we learned | surprises and mistakes |
 | 10 to 17 | one note per step |
 | 18 life of a command | what changes on disk for each command |
 | 19 merge commits and conflicts | real output from real git |
