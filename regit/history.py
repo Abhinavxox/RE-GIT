@@ -54,3 +54,17 @@ def format_log_entry(sha, info):
     for line in info["message"].rstrip("\n").split("\n"):
         text += "    %s\n" % line
     return text
+
+
+def mermaid(repo, tips, labels):
+    """the commit graph as mermaid text. labels is  sha -> list of ref names"""
+    lines = ["graph RL"]
+    for sha, info in walk(repo, tips):
+        title = info["message"].split("\n")[0].replace('"', "'")
+        lines.append('  n%s["%s %s"]' % (sha[:7], sha[:7], title))
+        for p in info["parents"]:
+            lines.append("  n%s --> n%s" % (sha[:7], p[:7]))
+    for sha, names in labels.items():
+        for name in names:
+            lines.append('  %s(["%s"]) -.-> n%s' % (name.replace("/", "_").replace("-", "_"), name, sha[:7]))
+    return "\n".join(lines) + "\n"

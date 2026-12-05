@@ -410,6 +410,19 @@ def cmd_pull(argv):
     out(remote.pull(worktree_repo(), a.name) + "\n")
 
 
+def cmd_graph(argv):
+    """print the commit graph of all branches as mermaid text"""
+    r = repomod.find()
+    heads = refs.list_refs(r, "refs/heads/")
+    labels = {}
+    for name, sha in heads.items():
+        labels.setdefault(sha, []).append(name[len("refs/heads/"):])
+    head = refs.head_commit(r)
+    if head and refs.current_branch(r) is None:
+        labels.setdefault(head, []).append("HEAD")
+    out(history.mermaid(r, list(heads.values()) or ([head] if head else []), labels))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
