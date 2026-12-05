@@ -24,11 +24,12 @@ doc 10
 
 **can two different files get the same hash**
 in theory yes
-a practical sha1 collision was shown in 2017
-git since 2.13.0 uses a hardened sha1 that is not vulnerable to that attack
-and the project chose sha256 as the next hash and a repo can be switched one at a time
-we did not test any of this and regit only uses sha1
-sources are the hash function transition document
+the git hash function page says a practical sha1 collision was shown on 23 february 2017
+and that git 2.13.0 and later use a hardened sha1 by default which is not vulnerable to that attack but sha1 is still weak
+in late 2018 the project picked sha256 as the next hash
+a repo can be moved over on its own and a sha256 repo can still talk to sha1 servers
+we read those parts word for word on the page
+we did not test any of it and regit only uses sha1
 
 **does git store changes or snapshots**
 snapshots
@@ -118,10 +119,11 @@ doc 16 and 19
 
 **how does git know a file was renamed**
 it does not store renames
-it compares file content when you ask and calls two files a rename if they are similar enough
-the usual cutoff is about half
+it compares file content when you ask and calls a deleted file and an added file a rename if they are similar enough
+the git diff page says the default similarity is 50 percent and that the number can be changed with the dash M option
+the part about not storing renames is from blog posts and a mailing list thread
+the official faq page has no word about renames and we checked
 so a rename plus big edits in one commit may not be seen as a rename
-source is a mix of blog posts and mailing list text and not the official faq so treat it as a hint
 regit does not do this
 
 **what does a merge do when both sides changed the same line**

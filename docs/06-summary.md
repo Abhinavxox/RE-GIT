@@ -77,6 +77,7 @@ graph RL
 - we can push into a bare repo made by real git and clone from a repo made by real git
 
 61 tests and about 2100 lines of python with no libraries
+the whole test suite also passes inside a clean docker container with git 2.47.3 as well as on the laptop with 2.54
 
 ## more questions
 
@@ -113,6 +114,8 @@ the hard part was getting every byte of the formats right and the tests against 
 
 ## still open
 
-- we did not read the git page on how conflicts are shown
+- the git diff and git log pages are long and we only saw part of them word for word
+  the combined diff rules in doc 19 are partly from summaries
 - the sources disagree on how long the first version of git took and on the exact handover date
-- we never timed anything so the claim that git is fast is from the sources and not from us
+- the only timing we did is regit against real git on 2000 small files and regit lost
+  so the claim that git is fast is from the sources

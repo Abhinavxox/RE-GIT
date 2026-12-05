@@ -71,6 +71,12 @@ there is a merge commit only when both sides moved
 
 ## what git shows for a merge commit
 
+a note on how sure we are
+the git diff page and the git log page are very long and our tool only gave us part of the text word for word
+the combined diff rules below are from a summary of the page and the real output next to them is what we saw ourselves
+so the output is solid and the wording of the rules is less so
+the one line we did read word for word says that diff of a merge and show of a merge give the same combined diff
+
 show on a merge commit does not print the diff against each parent
 it prints a combined diff and only for the parts that you changed by hand
 
@@ -104,7 +110,8 @@ how to read it
   that is the hand fix BOTH CHANGES
 - a line with a space in both columns is the same everywhere
 
-the docs say a file is left out when the result matches at least one parent
+the docs say the combined diff lists only files that changed compared to all parents
+so a file is left out when the result matches at least one parent
 so a clean merge that just took everything from the two sides shows no diff at all
 that is why show on a clean merge looks empty
 
@@ -230,7 +237,10 @@ for a conflict it compares the file in the folder with stage 2 and stage 3
 the lines starting with plus in column one are in the folder and not in ours
 and the markers show as ++ because they are new to both
 as you edit the file and the markers go away this diff gets shorter
-the doc for gitmergeconflicts also names git diff --check which finds markers you forgot to remove
+the gitmergeconflicts page does not mention the combined diff at all
+we read it fully and it covers markers and status and diff3 and ours and theirs and AUTO_MERGE and show :1: :2: :3: and log --merge
+it does name git diff --check which finds markers you forgot to remove
+the combined diff for a conflict comes from the git diff docs and from running it ourselves
 
 ### 6 log shows who caused it
 

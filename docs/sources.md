@@ -60,3 +60,12 @@
 - renames are inferred and not stored. only blog posts and mailing list text and not the official faq
   https://lornajane.net/posts/2026/git-renames-are-not-renames
   https://oleb.net/2025/git-file-renaming/
+
+## checked at the end
+- git diff for the combined diff format and the rename threshold https://git-scm.com/docs/git-diff
+  the page is long and we only got part of it word for word
+- git faq https://git-scm.com/docs/gitfaq
+  read in full and it has nothing on renames
+- gitmergeconflicts read in full
+  it does not mention diff --cc or checkout --conflict or rerere
+- hash function transition read word for word for the sha1 part
