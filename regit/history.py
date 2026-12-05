@@ -8,7 +8,7 @@ DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def walk(repo, starts):
+def walk(repo, starts, first_parent=False):
     """every commit reachable from starts. newest first like git log"""
     seen, heap, order = set(), [], 0
     infos = {}
@@ -27,7 +27,7 @@ def walk(repo, starts):
     while heap:
         _, _, sha = heapq.heappop(heap)
         yield sha, infos[sha]
-        for p in infos[sha]["parents"]:
+        for p in (infos[sha]["parents"][:1] if first_parent else infos[sha]["parents"]):
             push(p)
 
 

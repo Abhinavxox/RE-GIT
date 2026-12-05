@@ -12,6 +12,13 @@ def parents_of(repo, sha):
 
 
 def rev_parse(repo, spec):
+    staged = re.match(r"^:(?:([0-3]):)?(.+)$", spec)
+    if staged:  # :2:file is the version of file in index stage 2 (ours during a merge)
+        from . import index
+        entry = index.read(repo).get((staged.group(2), int(staged.group(1) or 0)))
+        if not entry:
+            raise RegitError("%s is not in the index" % spec)
+        return entry.sha
     m = re.match(r"^([^~^]+)((?:[~^]\d*)*)$", spec)
     if not m:
         raise RegitError("cannot understand " + spec)

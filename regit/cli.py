@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 
-from . import commits, config, diff, history, index, objects, refs, pack, remote, repo as repomod, revs, status, trees, workflow
+from . import bundle, commits, config, diff, history, index, objects, refs, pack, remote, repo as repomod, revs, status, trees, workflow
 from .repo import RegitError
 
 
@@ -202,10 +202,13 @@ def worktree_repo():
 def cmd_ls_files(argv):
     p = argparse.ArgumentParser(prog="regit ls-files")
     p.add_argument("-s", action="store_true", help="show mode hash and stage")
+    p.add_argument("-u", action="store_true", help="only the unmerged files (stage 1 base 2 ours 3 theirs)")
     a = p.parse_args(argv)
     r = repomod.find()
     for (path, stage), e in sorted(index.read(r).items()):
-        out(("%06o %s %d\t%s\n" % (e.mode, e.sha, stage, path)) if a.s else path + "\n")
+        if a.u and not stage:
+            continue
+        out(("%06o %s %d\t%s\n" % (e.mode, e.sha, stage, path)) if (a.s or a.u) else path + "\n")
 
 
 def cmd_write_tree(argv):
@@ -231,11 +234,15 @@ def cmd_log(argv):
     p = argparse.ArgumentParser(prog="regit log")
     p.add_argument("rev", nargs="?", default="HEAD")
     p.add_argument("--oneline", action="store_true")
+    p.add_argument("--first-parent", action="store_true", help="at a merge follow only the branch you were on")
+    p.add_argument("--merges", action="store_true", help="only merge commits")
     p.add_argument("-n", type=int, default=0)
     a = p.parse_args(argv)
     r = repomod.find()
     shown = 0
-    for sha, info in history.walk(r, [revs.rev_parse(r, a.rev)]):
+    for sha, info in history.walk(r, [revs.rev_parse(r, a.rev)], first_parent=a.first_parent):
+        if a.merges and len(info["parents"]) < 2:
+            continue
         if a.oneline:
             out("%s %s\n" % (sha[:7], info["message"].split("\n")[0]))
         else:
@@ -423,6 +430,21 @@ def cmd_graph(argv):
     out(history.mermaid(r, list(heads.values()) or ([head] if head else []), labels))
 
 
+def cmd_bundle(argv):
+    p = argparse.ArgumentParser(prog="regit bundle")
+    p.add_argument("action", choices=["create", "verify"])
+    p.add_argument("file")
+    p.add_argument("branches", nargs="*")
+    a = p.parse_args(argv)
+    if a.action == "create":
+        r = repomod.find()
+        out("bundled %d branches\n" % bundle.create(r, a.file, a.branches or [refs.current_branch(r)]))
+    else:
+        listed, needs, body = bundle.read(a.file)
+        for sha, name in listed:
+            out("%s %s\n" % (sha, name))
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
@@ -438,3 +460,4 @@ def main(argv=None):
     except RegitError as e:
         sys.stderr.write("regit: %s\n" % e)
         return 1
+
