@@ -89,4 +89,7 @@ GIT_AUTHOR_DATE="2026-11-26T21:30:00+05:30" GIT_COMMITTER_DATE="2026-11-26T21:30
 
 - [x] folder created, git init done, this file written
 - [x] year 2026 and remote repo confirmed
-- [ ] research phase
+- [x] research phase
+- [x] steps 1 to 9 built and tested against real git
+- [x] summary in docs/06-summary.md
+- [ ] docker run not done yet because the docker daemon was off

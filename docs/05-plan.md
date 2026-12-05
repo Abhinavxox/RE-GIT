@@ -15,10 +15,17 @@ we end each step by comparing with real git
 | 8 | clone fetch push | the decentralized part | dec 4 |
 | 9 | wrap up | final pass and comparison | dec 5 |
 
-packfiles only if there is time
+packfiles came in step 8 because clone and push need them
+we read deltas and we write whole objects
 
 ## rules
 
 python only standard library
 small files and simple code
 a test for each step using real git as the answer key
+
+## what happened
+
+all 9 steps are done
+the notes for each step are docs/10 to docs/17
+the step 7 notes also got a long section on how modern git handles conflicts

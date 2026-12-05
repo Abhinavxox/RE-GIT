@@ -57,3 +57,8 @@ the merge commit hash matched real git which felt good
 read how modern git handles conflicts and wrote it down with sources
 fetch and push is only comparing hashes and sending one pack
 the decentralized part is small once the objects exist
+
+## dec 5
+wrote the graph command and the demo and the summary
+full test run passes
+docker daemon was off so the clean room run is not done
