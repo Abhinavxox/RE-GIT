@@ -229,6 +229,8 @@ we do not do rerere
 - if it was already shared then revert the merge commit
   but then merging that branch again will not bring the old work back until you revert the revert
 
+what the user sees on screen during a conflict is in doc 19
+
 sources for this part are in sources.md
 the git merge page and the merge strategies page and the pro git chapter on advanced merging and the rerere chapter
 one thing we did not read in full is the page on how conflicts are presented
