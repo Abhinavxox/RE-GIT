@@ -9,7 +9,7 @@ the idea is the same as over a network
 """
 import os
 
-from . import commits, config, history, objects, pack, refs, repo as repomod, revs, trees, workflow
+from . import bundle, commits, config, history, objects, pack, refs, repo as repomod, revs, trees, workflow
 from .repo import RegitError
 
 
@@ -63,6 +63,9 @@ def open_remote(url):
 
 
 def fetch(r, name):
+    if os.path.isfile(get_url(r, name)):          # a bundle file works like a remote that is offline
+        n, _ = bundle.unbundle(r, get_url(r, name), name)
+        return "unpacked %d objects from the bundle" % n
     other = open_remote(get_url(r, name))
     heads = refs.list_refs(other, "refs/heads/")
     blob, count = send_objects(other, r, list(heads.values()))   # the other side builds the pack
@@ -91,7 +94,24 @@ def push(r, name, branch, force=False):
     return "pushed %d objects. %s is now at %s" % (count, branch, mine[:7])
 
 
+def clone_bundle(src, dst):
+    dst = os.path.abspath(dst)
+    r = repomod.init(dst)
+    add_remote(r, "origin", src)
+    n, branch = bundle.unbundle(r, src, "origin")
+    tip = refs.resolve(r, "refs/remotes/origin/%s" % branch) if branch else None
+    if tip:
+        refs.update_ref(r, "refs/heads/" + branch, tip)
+        refs.set_head_branch(r, branch)
+        workflow.hard_reset(r, tip)
+        config.set_value(r, "branch.%s.remote" % branch, "origin")
+        config.set_value(r, "branch.%s.merge" % branch, "refs/heads/" + branch)
+    return r, "cloned the bundle %s into %s (%d objects)" % (src, dst, n)
+
+
 def clone(src, dst):
+    if os.path.isfile(src):
+        return clone_bundle(src, dst)
     other = open_remote(src)
     dst = os.path.abspath(dst)
     if os.path.exists(dst) and os.listdir(dst):
